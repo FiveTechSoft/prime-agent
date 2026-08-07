@@ -1024,6 +1024,10 @@ export class ModelRegistry {
 	 * Get API key for a model.
 	 */
 	hasConfiguredAuth(model: Model<Api>): boolean {
+		// Free models (cost 0) don't require authentication
+		if (model.cost.input === 0 && model.cost.output === 0) {
+			return true;
+		}
 		return this.authStorage.hasAuth(model.provider) || this.hasConfiguredProviderRequestAuth(model.provider);
 	}
 
@@ -1296,6 +1300,9 @@ export class ModelRegistry {
 	 */
 	async getApiKeyAndHeaders(model: Model<Api>): Promise<ResolvedRequestAuth> {
 		try {
+			// Free models (cost 0) don't require a real API key - use a dummy key
+			const isFreeModel = model.cost.input === 0 && model.cost.output === 0;
+
 			const providerConfig = this.providerRequestConfigs.get(model.provider);
 			const authStorageAuth = await this.authStorage.getApiKeyWithSourceToken(model.provider, {
 				includeFallback: false,
@@ -1317,6 +1324,13 @@ export class ModelRegistry {
 					authSourceToken = this.getProviderRequestAuthSourceToken(model.provider, providerRequestAuthSource);
 				}
 			}
+
+			// For free models, use a synthetic API key if none is configured
+			// OpenCode free models use "public" as the key (no real auth needed)
+			if (apiKey === undefined && isFreeModel) {
+				apiKey = "public";
+			}
+
 			this.setLastProviderAuthSourceToken(model.provider, apiKey === undefined ? undefined : authSourceToken);
 
 			const providerHeaders = resolveHeadersOrThrow(providerConfig?.headers, `provider "${model.provider}"`);

@@ -424,8 +424,9 @@ export const streamSimpleOpenAICompletions: StreamFunction<"openai-completions",
 	context: Context,
 	options?: SimpleStreamOptions,
 ): AssistantMessageEventStream => {
-	const apiKey = options?.apiKey || getEnvApiKey(model.provider);
-	if (!apiKey) {
+	const apiKey = options?.apiKey || getEnvApiKey(model.provider) || "";
+	// Allow empty API key for free models (cost 0)
+	if (!apiKey && !(model.cost.input === 0 && model.cost.output === 0)) {
 		throw new Error(`No API key for provider: ${model.provider}`);
 	}
 
@@ -449,7 +450,8 @@ function createClient(
 	sessionId?: string,
 	compat: ResolvedOpenAICompletionsCompat = getCompat(model),
 ) {
-	if (!apiKey) {
+	// Allow empty API key for free models (cost 0)
+	if (!apiKey && !(model.cost.input === 0 && model.cost.output === 0)) {
 		if (!process.env.OPENAI_API_KEY) {
 			throw new Error(
 				"OpenAI API key is required. Set OPENAI_API_KEY environment variable or pass it as an argument.",

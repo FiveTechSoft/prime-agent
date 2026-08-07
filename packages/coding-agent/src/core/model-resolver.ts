@@ -180,6 +180,12 @@ function buildFallbackModel(provider: string, modelId: string, availableModels: 
 }
 
 function findPreferredDefaultModel(availableModels: Model<Api>[]): Model<Api> | undefined {
+	// Prefer free models when no auth is configured for any provider
+	const freeModel = availableModels.find((model) => model.cost.input === 0 && model.cost.output === 0);
+	if (freeModel) {
+		return freeModel;
+	}
+
 	const primeInferenceDefault = availableModels.find(
 		(model) => model.provider === "prime-inference" && model.id === PRIME_INFERENCE_DEFAULT_MODEL_ID,
 	);
